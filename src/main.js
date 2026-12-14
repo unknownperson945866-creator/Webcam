@@ -26,7 +26,7 @@ const OVERLAY = location.pathname.startsWith('/overlay') || params.has('overlay'
 // /overlay?key=… is a signed-in user's overlay on the hosted site (the key is secret, per user).
 const OVERLAY_KEY = OVERLAY && /^[0-9a-f]{32}$/.test(params.get('key') || '') ? params.get('key') : null;
 // Running from the local server (npm start / start.bat), which also stores shared state.
-const LOCAL_SERVER = !!window.MCVT_ANDROID?.localServer || /^(localhost|127\\.0\\.0\\.1|\\[::1\\])$/.test(location.hostname);
+const LOCAL_SERVER = !!window.MCVT_ANDROID?.localServer || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 // A browser that had an overlay key before this visit may already have OBS set up (see connectLink).
 const HAD_OVERLAY_KEY = (() => { try { return !!localStorage.getItem('mcvt.overlayKey'); } catch { return false; } })();
 // Hosted overlays: how long to stay in Realtime with no control page around, then how long to sleep between checks.
@@ -900,6 +900,20 @@ class App {
 
 const app = new App();
 window.app = app;
+window.MCVT_ANDROID_ACTION = (action) => {
+  switch (action) {
+    case 'camera': return app.toggleCamera();
+    case 'calibrate': return app.calibrate();
+    case 'mic': return app.toggleMic();
+    case 'faceEditor': return app.editor?.toggle(true);
+    case 'faceStudio': return app.studio?.toggle(true);
+    case 'skin': return $('file-skin').click();
+    case 'background': return $('file-bg').click();
+    case 'resetSkin': return app.resetSkin();
+    case 'stop': app.stopCamera(); app.stopMic(); return;
+  }
+};
+window.addEventListener('mcvt-lifecycle-pause', () => { app.stopCamera(); app.stopMic(); });
 app.init().catch((e) => {
   console.error(e);
   // No WebGL (graphics driver broken or blocked) is the usual reason the page stops here: say what to do.

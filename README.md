@@ -114,3 +114,10 @@ the MC Skin VTuber Studio app.
 - `start.bat`: Windows launcher (installs, starts the server, opens the full-speed browser window)
 - `src/fonts/Monocraft.ttf`: the nametag's Minecraft-style font, [Monocraft](https://github.com/IdreesInc/Monocraft) by Idrees
   Hassan, under the SIL Open Font License 1.1 (`src/fonts/Monocraft-LICENSE.txt`)
+
+
+## Android port
+
+The Android Studio port is maintained on the separate `android-port` branch in the destination repository. It keeps this original Three.js and MediaPipe browser engine and wraps it in a Kotlin/Jetpack Compose Android shell. See [docs/ANDROID-IMPLEMENTATION.md](docs/ANDROID-IMPLEMENTATION.md) for the Android build, offline asset packaging, LAN pairing and OBS setup. Model source URLs and licensing are documented in [docs/MODEL-LICENSES.md](docs/MODEL-LICENSES.md).
+
+The Android build downloads the exact model files named by the original `scripts/get-models.js` during the build and packages them locally; the Android app does not fetch model files at runtime.

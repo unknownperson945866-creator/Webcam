@@ -123,7 +123,7 @@ class MainActivity : ComponentActivity() {
             }
             webChromeClient = object : WebChromeClient() {
                 override fun onPermissionRequest(request: PermissionRequest) {
-                    post {
+                    this@MainActivity.runOnUiThread {
                         val cameraOk = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
                         val micOk = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
                         if (cameraOk && micOk) request.grant(request.resources)
@@ -148,7 +148,7 @@ class MainActivity : ComponentActivity() {
                         putExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)
                     }
                     return try {
-                        startActivityForResult(intent, 7412)
+                        this@MainActivity.startActivityForResult(intent, 7412)
                         true
                     } catch (_: Exception) {
                         fileChooserCallback = null
@@ -171,7 +171,8 @@ class MainActivity : ComponentActivity() {
         var selected by remember { mutableStateOf("Studio") }
         var keepAwake by remember { mutableStateOf(true) }
         val clipboard = LocalClipboardManager.current
-        val obsUrl = remember { AndroidLanServer.localUrl(activity) }
+        var pairingToken by remember { mutableStateOf(AndroidLanServer.token()) }
+        val obsUrl = remember(pairingToken) { AndroidLanServer.localUrl(activity) }
         val qr = remember(obsUrl) { makeQr(obsUrl) }
 
         LaunchedEffect(keepAwake) {
@@ -265,7 +266,7 @@ class MainActivity : ComponentActivity() {
                                         Text(obsUrl, color = Color(0xFFBDB8D0), fontSize = 10.sp)
                                         ActionButton("Copy OBS URL") { clipboard.setText(AnnotatedString(obsUrl)) }
                                         ActionButton("Rotate pairing token") {
-                                            AndroidLanServer.rotateToken(activity)
+                                            pairingToken = AndroidLanServer.rotateToken(activity)
                                             selected = "OBS & Streaming"
                                         }
                                     }

@@ -1,3 +1,8 @@
 node_modules/
 models/*.task
 data/
+
+# Android / Gradle build outputs
+.gradle/
+**/build/
+local.properties

@@ -5,6 +5,7 @@ import android.util.Base64
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.cio.CIO
 import io.ktor.server.engine.ApplicationEngine
 import io.ktor.server.engine.embeddedServer
@@ -96,33 +97,33 @@ object AndroidLanServer {
     private fun Application.routes() {
         routing {
             get("/") {
-                if (!isLoopback()) {
+                if (!call.isLoopback()) {
                     call.respondText("Use the paired OBS overlay URL.", status = HttpStatusCode.Forbidden)
-                } else respondIndex()
+                } else call.respondIndex()
             }
             get("/overlay") {
-                if (!authorized()) {
+                if (!call.authorized()) {
                     call.respondText("Invalid or missing pairing token.", status = HttpStatusCode.Unauthorized)
-                } else respondIndex()
+                } else call.respondIndex()
             }
             get("/config.js") {
                 call.respondText("export default { version: '0.1.0-android' };", ContentType.Application.JavaScript)
             }
             get("/api/state") {
-                if (!authorized()) return@get call.respondText("Unauthorized", status = HttpStatusCode.Unauthorized)
+                if (!call.authorized()) return@get call.respondText("Unauthorized", status = HttpStatusCode.Unauthorized)
                 val file = File(requireContext().filesDir, "state.json")
                 if (!file.isFile) call.respondText("{}", ContentType.Application.Json, HttpStatusCode.OK)
                 else call.respondText(file.readText(), ContentType.Application.Json)
             }
             get("/api/background") {
-                if (!authorized()) return@get call.respondText("Unauthorized", status = HttpStatusCode.Unauthorized)
+                if (!call.authorized()) return@get call.respondText("Unauthorized", status = HttpStatusCode.Unauthorized)
                 val file = File(requireContext().filesDir, "background.bin")
                 val meta = File(requireContext().filesDir, "background-type.txt")
                 if (!file.isFile || !meta.isFile) return@get call.respondText("No background", status = HttpStatusCode.NotFound)
                 call.respondBytes(file.readBytes(), ContentType.parse(meta.readText()))
             }
             put("/api/background") {
-                if (!authorized()) return@put call.respondText("Unauthorized", status = HttpStatusCode.Unauthorized)
+                if (!call.authorized()) return@put call.respondText("Unauthorized", status = HttpStatusCode.Unauthorized)
                 val type = call.request.headers["Content-Type"] ?: "application/octet-stream"
                 if (!type.startsWith("image/") && !type.startsWith("video/")) {
                     return@put call.respondText("Only images and videos are supported", status = HttpStatusCode.UnsupportedMediaType)
@@ -136,14 +137,14 @@ object AndroidLanServer {
                 call.respondText("", status = HttpStatusCode.NoContent)
             }
             delete("/api/background") {
-                if (!authorized()) return@delete call.respondText("Unauthorized", status = HttpStatusCode.Unauthorized)
+                if (!call.authorized()) return@delete call.respondText("Unauthorized", status = HttpStatusCode.Unauthorized)
                 File(requireContext().filesDir, "background.bin").delete()
                 File(requireContext().filesDir, "background-type.txt").delete()
                 broadcast(JSONObject().put("type", "background").toString(), "overlay")
                 call.respondText("", status = HttpStatusCode.NoContent)
             }
             webSocket("/ws") {
-                if (call.request.queryParameters["token"] != token()) {
+                if (!PairingTokenPolicy.accepts(token(), call.request.queryParameters["token"])) {
                     close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "Invalid pairing token"))
                     return@webSocket
                 }
@@ -177,28 +178,28 @@ object AndroidLanServer {
             }
             get("/{path...}") {
                 val path = call.parameters.getAll("path")?.joinToString("/") ?: ""
-                serveAsset(path)
+                call.serveAsset(path)
             }
         }
     }
 
-    private suspend fun io.ktor.server.routing.RoutingContext.respondIndex() {
+    private suspend fun ApplicationCall.respondIndex() {
         val context = requireContext()
         val html = context.assets.open("www/index.html").bufferedReader().use { it.readText() }
         val bootstrap = "<script>window.MCVT_ANDROID={localServer:true,token:'" + token() + "',platform:'android'};</script>"
         val marker = "<script type=\"module\" src=\"/src/main.js\"></script>"
-        call.respondText(html.replace(marker, bootstrap + marker), ContentType.Text.Html)
+        respondText(html.replace(marker, bootstrap + marker), ContentType.Text.Html)
     }
 
-    private suspend fun io.ktor.server.routing.RoutingContext.serveAsset(path: String) {
+    private suspend fun ApplicationCall.serveAsset(path: String) {
         if (path.isBlank() || path.contains("..") || path.startsWith(".")) {
-            call.respondText("Not found", status = HttpStatusCode.NotFound)
+            respondText("Not found", status = HttpStatusCode.NotFound)
             return
         }
         val context = requireContext()
         val bytes = runCatching { context.assets.open("www/" + path).use { it.readBytes() } }.getOrNull()
         if (bytes == null) {
-            call.respondText("Not found", status = HttpStatusCode.NotFound)
+            respondText("Not found", status = HttpStatusCode.NotFound)
             return
         }
         val mime = when (path.substringAfterLast('.', "").lowercase()) {
@@ -217,16 +218,16 @@ object AndroidLanServer {
             "txt" -> ContentType.Text.Plain
             else -> ContentType.Application.OctetStream
         }
-        call.respondBytes(bytes, mime)
+        respondBytes(bytes, mime)
     }
 
-    private fun io.ktor.server.routing.RoutingContext.authorized(): Boolean =
-        call.request.queryParameters["token"] == token() ||
-            call.request.headers["Authorization"] == "Bearer " + token() ||
+    private fun ApplicationCall.authorized(): Boolean =
+        PairingTokenPolicy.accepts(token(), request.queryParameters["token"]) ||
+            PairingTokenPolicy.accepts(token(), request.headers["Authorization"]?.removePrefix("Bearer ")) ||
             isLoopback()
 
-    private fun io.ktor.server.routing.RoutingContext.isLoopback(): Boolean {
-        val host = call.request.local.remoteHost
+    private fun ApplicationCall.isLoopback(): Boolean {
+        val host = request.local.remoteHost
         return host == "127.0.0.1" || host == "::1" || host == "localhost"
     }
 
