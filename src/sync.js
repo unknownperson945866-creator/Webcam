@@ -2,27 +2,27 @@
 // shared background file, and a WebSocket that streams live tracking from the control page
 // to OBS overlays. The hosted site uses relay.js instead.
 
-export async function fetchState() {
+const localToken = () => window.MCVT_ANDROID?.token || new URLSearchParams(location.search).get('token') || '';\nconst apiUrl = (path) => { const u = new URL(path, location.href); const t = localToken(); if (t) u.searchParams.set('token', t); return u.toString(); };\n\nexport async function fetchState() {
   try {
-    const r = await fetch('/api/state', { cache: 'no-store' });
+    const r = await fetch(apiUrl('/api/state'), { cache: 'no-store' });
     return r.ok ? await r.json() : null;
   } catch { return null; }
 }
 
 export async function fetchBackground() {
   try {
-    const r = await fetch('/api/background', { cache: 'no-store' });
+    const r = await fetch(apiUrl('/api/background'), { cache: 'no-store' });
     return r.ok ? await r.blob() : null;
   } catch { return null; }
 }
 
 export async function uploadBackground(blob) {
-  const r = await fetch('/api/background', { method: 'PUT', headers: { 'Content-Type': blob.type }, body: blob });
+  const r = await fetch(apiUrl('/api/background'), { method: 'PUT', headers: { 'Content-Type': blob.type }, body: blob });
   if (!r.ok) throw new Error(`Server refused the background (${r.status})`);
 }
 
 export async function deleteBackground() {
-  await fetch('/api/background', { method: 'DELETE' }).catch(() => {});
+  await fetch(apiUrl('/api/background'), { method: 'DELETE' }).catch(() => {});
 }
 
 /** Auto-reconnecting WebSocket link. role: 'control' | 'overlay'. */
@@ -36,9 +36,9 @@ export class Link {
   }
 
   connect() {
-    const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+    const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?token=${encodeURIComponent(localToken())}`);
     this.ws = ws;
-    ws.onopen = () => { this.connected = true; ws.send(JSON.stringify({ type: 'hello', role: this.role })); this.onMessage({ type: 'open' }); };
+    ws.onopen = () => { this.connected = true; ws.send(JSON.stringify({ type: 'hello', role: this.role, token: localToken() })); this.onMessage({ type: 'open' }); };
     ws.onmessage = (e) => { try { this.onMessage(JSON.parse(e.data)); } catch (err) { console.warn(err); } };
     ws.onclose = () => {
       this.connected = false;
