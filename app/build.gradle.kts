@@ -40,7 +40,10 @@ android {
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     androidResources { noCompress += listOf("task", "wasm") }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

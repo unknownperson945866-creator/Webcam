@@ -7,7 +7,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.cio.CIO
-import io.ktor.server.engine.ApplicationEngine
+import io.ktor.server.engine.EmbeddedServer
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.request.receiveChannel
 import io.ktor.server.response.respondBytes
@@ -41,7 +41,7 @@ object AndroidLanServer {
     private const val PREFS = "minecraft_vtuber"
     private const val TOKEN_KEY = "pairing_token"
     private const val MAX_BACKGROUND = 200L * 1024L * 1024L
-    @Volatile private var engine: ApplicationEngine? = null
+    @Volatile private var engine: EmbeddedServer<*, *>? = null
     @Volatile private var appContext: Context? = null
     @Volatile private var pairingToken: String = ""
     private val peers = ConcurrentHashMap.newKeySet<Peer>()
@@ -154,7 +154,7 @@ object AndroidLanServer {
                 try {
                     incoming.consumeEach { frame ->
                         if (frame !is Frame.Text) return@consumeEach
-                        val raw = frame.readText()
+                        val raw = frame.data.decodeToString()
                         val msg = runCatching { JSONObject(raw) }.getOrNull() ?: return@consumeEach
                         when (msg.optString("type")) {
                             "hello" -> {
