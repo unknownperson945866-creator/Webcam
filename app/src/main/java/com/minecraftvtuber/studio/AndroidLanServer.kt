@@ -157,7 +157,7 @@ object AndroidLanServer {
                         val msg = runCatching { JSONObject(raw) }.getOrNull() ?: return@consumeEach
                         when (msg.optString("type")) {
                             "hello" -> {
-                                if (msg.optString("token") != token()) {
+                                if (!PairingTokenPolicy.accepts(token(), msg.optString("token"))) {
                                     close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "Invalid pairing token"))
                                     return@consumeEach
                                 }
@@ -209,8 +209,8 @@ object AndroidLanServer {
             "json", "map" -> ContentType.Application.Json
             "png" -> ContentType.Image.PNG
             "jpg", "jpeg" -> ContentType.Image.JPEG
-            "webp" -> ContentType.Image.WebP
-            "gif" -> ContentType.Image.GIF
+            "webp" -> ContentType.parse("image/webp")
+            "gif" -> ContentType.parse("image/gif")
             "ttf" -> ContentType.parse("font/ttf")
             "wasm" -> ContentType.parse("application/wasm")
             "task" -> ContentType.Application.OctetStream

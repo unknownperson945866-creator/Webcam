@@ -267,6 +267,7 @@ class MainActivity : ComponentActivity() {
                                         ActionButton("Copy OBS URL") { clipboard.setText(AnnotatedString(obsUrl)) }
                                         ActionButton("Rotate pairing token") {
                                             pairingToken = AndroidLanServer.rotateToken(activity)
+                                            onRunJs("window.location.reload()")
                                             selected = "OBS & Streaming"
                                         }
                                     }

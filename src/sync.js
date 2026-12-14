@@ -2,7 +2,10 @@
 // shared background file, and a WebSocket that streams live tracking from the control page
 // to OBS overlays. The hosted site uses relay.js instead.
 
-const localToken = () => window.MCVT_ANDROID?.token || new URLSearchParams(location.search).get('token') || '';\nconst apiUrl = (path) => { const u = new URL(path, location.href); const t = localToken(); if (t) u.searchParams.set('token', t); return u.toString(); };\n\nexport async function fetchState() {
+const localToken = () => window.MCVT_ANDROID?.token || new URLSearchParams(location.search).get('token') || '';
+const apiUrl = (path) => { const u = new URL(path, location.href); const t = localToken(); if (t) u.searchParams.set('token', t); return u.toString(); };
+
+export async function fetchState() {
   try {
     const r = await fetch(apiUrl('/api/state'), { cache: 'no-store' });
     return r.ok ? await r.json() : null;
