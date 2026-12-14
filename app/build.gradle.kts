@@ -12,6 +12,17 @@ val prepareOriginalWebEngine by tasks.registering(Exec::class) {
     description = "Installs the upstream Three.js/MediaPipe runtime and downloads the pinned upstream task models."
     workingDir(rootProject.projectDir)
     commandLine("npm", "ci")
+    onlyIf {
+        val required = listOf(
+            rootProject.file("node_modules/three"),
+            rootProject.file("node_modules/lil-gui"),
+            rootProject.file("node_modules/@mediapipe/tasks-vision"),
+            rootProject.file("models/face_landmarker.task"),
+            rootProject.file("models/pose_landmarker_lite.task"),
+            rootProject.file("models/pose_landmarker_full.task")
+        )
+        required.any { !it.exists() }
+    }
 }
 
 val bundleOriginalWebEngine by tasks.registering(Copy::class) {
