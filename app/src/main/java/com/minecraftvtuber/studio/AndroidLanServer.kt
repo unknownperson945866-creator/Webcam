@@ -46,7 +46,7 @@ object AndroidLanServer {
     @Volatile private var pairingToken: String = ""
     private val peers = ConcurrentHashMap.newKeySet<Peer>()
 
-    private data class Peer(val session: WebSocketServerSession, @Volatile var role: String = "unknown")
+    private class Peer(val session: WebSocketServerSession) { @Volatile var role: String = "unknown" }
 
     @Synchronized
     fun start(context: Context) {
@@ -148,6 +148,7 @@ object AndroidLanServer {
                     close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "Invalid pairing token"))
                     return@webSocket
                 }
+                maxFrameSize = 32L * 1024L * 1024L
                 val peer = Peer(this)
                 peers.add(peer)
                 try {
