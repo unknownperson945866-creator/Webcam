@@ -913,7 +913,7 @@ window.MCVT_ANDROID_ACTION = (action) => {
     case 'stop': app.stopCamera(); app.stopMic(); return;
   }
 };
-window.addEventListener('mcvt-lifecycle-pause', () => { app.stopCamera(); app.stopMic(); });
+window.addEventListener('mcvt-lifecycle-pause', () => { if (app.tracker?.running) app.stopCamera(); if (app.mic?.running) app.stopMic(); });
 app.init().catch((e) => {
   console.error(e);
   // No WebGL (graphics driver broken or blocked) is the usual reason the page stops here: say what to do.

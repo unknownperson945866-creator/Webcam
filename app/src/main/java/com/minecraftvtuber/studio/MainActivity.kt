@@ -278,6 +278,7 @@ class MainActivity : ComponentActivity() {
                                             Spacer(Modifier.width(8.dp))
                                             Text("Keep screen awake", color = Color.White, fontSize = 12.sp)
                                         }
+                                        ActionButton("Open performance and quality settings") { onRunJs("document.querySelector('.lil-gui')?.open(true)") }
                                         ActionButton("Stop camera and microphone") {
                                             onRunJs("window.app?.stopCamera?.();window.app?.stopMic?.()")
                                         }
