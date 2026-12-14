@@ -6,3 +6,6 @@ data/
 .gradle/
 **/build/
 local.properties
+
+# Generated, fully bundled web runtime and MediaPipe model assets
+app/src/main/assets/www/
